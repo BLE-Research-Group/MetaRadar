@@ -6,7 +6,7 @@ import f.cking.software.extract16BitUuid
 import kotlinx.serialization.Serializable
 
 /**
- * Optonal device metadata recieved from GATT services
+ * Optonal device metadata received from GATT services
  */
 @Serializable
 data class DeviceMetadata(
