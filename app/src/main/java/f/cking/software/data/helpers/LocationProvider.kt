@@ -1,7 +1,9 @@
 package f.cking.software.data.helpers
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.location.LocationRequest
@@ -9,6 +11,7 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
+import androidx.core.app.ActivityCompat
 import androidx.core.location.LocationListenerCompat
 import f.cking.software.data.repo.SettingsRepository
 import f.cking.software.domain.interactor.SaveReportInteractor
@@ -128,6 +131,11 @@ class LocationProvider(
         }
     }
 
+    private fun hasLocationPermission(): Boolean {
+        return ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    }
+
     @SuppressLint("MissingPermission")
     private fun fetchLocation(withRestartSchedule: Boolean) {
         if (!cancellationSignal.isCanceled) {
@@ -138,31 +146,41 @@ class LocationProvider(
         if (!powerModeHelper.powerMode().useLocation) {
             // don't call the location manager update, just schedule next request
             scheduleNextRequest()
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            locationManager?.getCurrentLocation(
-                provider(),
-                LocationRequest.Builder(powerModeHelper.powerMode().locationUpdateInterval)
-                    .setDurationMillis(LOCATION_REQUEST_MAX_DURATION_MILLS)
-                    .setMaxUpdateDelayMillis(LOCATION_REQUEST_MAX_DURATION_MILLS)
-                    .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
-                    .build(),
-                cancellationSignal,
-                context.mainExecutor,
-                consumer
-            )
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            locationManager?.getCurrentLocation(
-                provider(),
-                cancellationSignal,
-                context.mainExecutor,
-                consumer
-            )
+        } else if (!hasLocationPermission()) {
+            Timber.w("Skipping location request: missing location permission")
+            return
         } else {
-            locationManager?.requestSingleUpdate(
-                provider(),
-                locationListener,
-                context.mainLooper,
-            )
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    locationManager?.getCurrentLocation(
+                        provider(),
+                        LocationRequest.Builder(powerModeHelper.powerMode().locationUpdateInterval)
+                            .setDurationMillis(LOCATION_REQUEST_MAX_DURATION_MILLS)
+                            .setMaxUpdateDelayMillis(LOCATION_REQUEST_MAX_DURATION_MILLS)
+                            .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
+                            .build(),
+                        cancellationSignal,
+                        context.mainExecutor,
+                        consumer
+                    )
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    locationManager?.getCurrentLocation(
+                        provider(),
+                        cancellationSignal,
+                        context.mainExecutor,
+                        consumer
+                    )
+                } else {
+                    locationManager?.requestSingleUpdate(
+                        provider(),
+                        locationListener,
+                        context.mainLooper,
+                    )
+                }
+            } catch (e: SecurityException) {
+                Timber.w(e, "Location request rejected due to missing permission")
+                return
+            }
         }
 
         if (withRestartSchedule) {

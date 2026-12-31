@@ -23,6 +23,7 @@ class PermissionHelper(
 ) {
 
     private var pending: (() -> Unit)? = null
+    private var pendingPermissions: Array<String>? = null
     private var permissionRequestTime: Long? = null
     private val backgroundPermissionState = MutableStateFlow(backgroundLocationAllowed())
 
@@ -56,12 +57,19 @@ class PermissionHelper(
     }
 
     fun onPermissionResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        val allPermissionsGranted = grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+        val requested = pendingPermissions
+        val callback = pending
+        val allPermissionsGranted = grantResults.isNotEmpty() &&
+            grantResults.size == permissions.size &&
+            grantResults.all { it == PackageManager.PERMISSION_GRANTED } &&
+            (requested?.all { checkPermission(it) } ?: true)
         val requestTime = permissionRequestTime
         if (requestCode == PERMISSIONS_REQUEST_CODE) {
+            pending = null
+            pendingPermissions = null
             if (allPermissionsGranted) {
-                pending?.invoke()
-            } else if (requestTime != null && System.currentTimeMillis() - requestTime <= MIN_REQUEST_TIME_MS) {
+                callback?.invoke()
+            } else if (grantResults.isNotEmpty() && requestTime != null && System.currentTimeMillis() - requestTime <= MIN_REQUEST_TIME_MS) {
                 Toast.makeText(activityProvider.requireActivity(), context.getString(R.string.grant_permissions_manually), Toast.LENGTH_LONG).show()
                 intentHelper.openAppSettings()
             }
@@ -91,6 +99,7 @@ class PermissionHelper(
         onPermissionGranted: () -> Unit
     ) {
         this.pending = onPermissionGranted
+        this.pendingPermissions = permissions
         permissionRequestTime = System.currentTimeMillis()
         ActivityCompat.requestPermissions(
             activityProvider.requireActivity(),
