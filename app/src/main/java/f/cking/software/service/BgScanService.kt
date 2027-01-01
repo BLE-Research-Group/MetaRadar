@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -98,14 +99,22 @@ class BgScanService : Service() {
         } else {
             Timber.d("Background service launched")
             try {
-                startForeground(
-                    NotificationsHelper.FOREGROUND_NOTIFICATION_ID,
-                    notificationsHelper.buildForegroundNotification(
-                        NotificationsHelper.ServiceNotificationContent.NoDataYet,
-                        createCloseServiceIntent(this)
-                    ),
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                val notification = notificationsHelper.buildForegroundNotification(
+                    NotificationsHelper.ServiceNotificationContent.NoDataYet,
+                    createCloseServiceIntent(this)
                 )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(
+                        NotificationsHelper.FOREGROUND_NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                    )
+                } else {
+                    startForeground(
+                        NotificationsHelper.FOREGROUND_NOTIFICATION_ID,
+                        notification,
+                    )
+                }
             } catch (e: Exception) {
                 reportError(e)
                 Toast.makeText(this, R.string.unable_to_run_service_erro_toast, Toast.LENGTH_LONG).show()

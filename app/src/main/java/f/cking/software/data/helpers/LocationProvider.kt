@@ -10,6 +10,7 @@ import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import androidx.core.location.LocationListenerCompat
+import androidx.core.location.LocationManagerCompat
 import f.cking.software.data.repo.SettingsRepository
 import f.cking.software.domain.interactor.SaveReportInteractor
 import f.cking.software.domain.model.JournalEntry
@@ -86,7 +87,7 @@ class LocationProvider(
 
     fun isLocationAvailable(): Boolean {
         return (locationManager?.isProviderEnabled(provider()) == true)
-                && locationManager.isLocationEnabled
+                && LocationManagerCompat.isLocationEnabled(locationManager)
     }
 
     fun isActive(): Boolean {
