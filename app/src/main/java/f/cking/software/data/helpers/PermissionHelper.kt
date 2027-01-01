@@ -112,7 +112,11 @@ class PermissionHelper(
     }
 
     fun backgroundLocationAllowed(): Boolean {
-        return checkPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            checkPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        } else {
+            locationAllowed()
+        }
     }
 
     private fun fetchBackgroundLocationPermission() {
@@ -134,7 +138,11 @@ class PermissionHelper(
         const val PERMISSIONS_REQUEST_CODE = 1000
         const val MIN_REQUEST_TIME_MS = 100L
 
-        val BACKGROUND_LOCATION = arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        val BACKGROUND_LOCATION: Array<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        } else {
+            emptyArray()
+        }
         val BLE_PERMISSIONS: Array<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             arrayOf(
                 Manifest.permission.BLUETOOTH_SCAN,

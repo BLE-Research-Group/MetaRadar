@@ -23,7 +23,7 @@ android {
 
     defaultConfig {
         applicationId = "f.cking.software"
-        minSdk = 29
+        minSdk = 26
         targetSdk = 36
 
         versionCode = 1708536381
